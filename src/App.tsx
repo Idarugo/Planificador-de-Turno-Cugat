@@ -285,29 +285,39 @@ export default function App() {
           >
             {tema === 'claro' ? <Moon size={16} /> : <Sun size={16} />}
           </button>
-          <button className="btn" onClick={nuevoPlan}>
+          <button className="btn" onClick={nuevoPlan} title="Nuevo plan">
             <FilePlus2 size={15} />
-            Nuevo
+            <span className="rotulo">Nuevo</span>
           </button>
-          <button className="btn" onClick={() => archivoRef.current?.click()}>
+          <button className="btn" onClick={() => archivoRef.current?.click()} title="Importar Excel">
             <Upload size={15} />
-            Importar Excel
+            <span className="rotulo">Importar Excel</span>
           </button>
-          <button className="btn" onClick={copiarAlMesSiguiente} disabled={!plan.empleados.length}>
+          <button
+            className="btn"
+            onClick={copiarAlMesSiguiente}
+            disabled={!plan.empleados.length}
+            title="Copiar al mes siguiente"
+          >
             <CalendarPlus size={15} />
-            Copiar al mes siguiente
+            <span className="rotulo">Copiar al mes siguiente</span>
           </button>
-          <button className="btn" onClick={() => setVerDashboard(true)} disabled={!plan.empleados.length}>
+          <button
+            className="btn"
+            onClick={() => setVerDashboard(true)}
+            disabled={!plan.empleados.length}
+            title="Panel de análisis"
+          >
             <BarChart3 size={15} />
-            Panel
+            <span className="rotulo">Panel</span>
           </button>
-          <button className="btn" onClick={() => setVerCatalogo(true)}>
+          <button className="btn" onClick={() => setVerCatalogo(true)} title="Catálogo de turnos">
             <BookOpen size={15} />
-            Catálogo
+            <span className="rotulo">Catálogo</span>
           </button>
-          <button className="btn" onClick={() => setVerReglas(true)}>
+          <button className="btn" onClick={() => setVerReglas(true)} title="Reglas de validación">
             <SlidersHorizontal size={15} />
-            Reglas
+            <span className="rotulo">Reglas</span>
           </button>
           <button
             className="btn btn-primario"
@@ -316,7 +326,7 @@ export default function App() {
             title="Genera el Excel con formato original: Planificador, Carta Horaria y PG"
           >
             <Download size={15} />
-            Exportar a Excel
+            <span className="rotulo">Exportar a Excel</span>
           </button>
         </div>
         <input

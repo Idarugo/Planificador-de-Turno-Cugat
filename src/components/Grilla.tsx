@@ -35,6 +35,13 @@ export function Grilla({ plan, validacion, seleccion, onSeleccionar, onAsignar, 
   // Ancla de la selección rectangular: última celda pulsada sin Shift.
   const ancla = useRef<Celda | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  // En pantallas táctiles no hay doble clic ni teclado cómodos: un toque edita.
+  const esTactil = useRef(
+    typeof window !== 'undefined' &&
+      (window.matchMedia('(pointer: coarse)').matches ||
+        'ontouchstart' in window ||
+        navigator.maxTouchPoints > 0),
+  ).current
 
   const total = diasDelMes(plan.mes, plan.anio)
   const dias = useMemo(() => Array.from({ length: total }, (_, i) => i + 1), [total])
@@ -96,11 +103,13 @@ export function Grilla({ plan, validacion, seleccion, onSeleccionar, onAsignar, 
       onSeleccionar({ rut, dia })
       return
     }
-    // Clic simple solo selecciona (modelo planilla). Para editar: doble clic,
-    // Enter o empezar a teclear. Así el Shift+clic arma rangos sin abrir el editor.
     ancla.current = { rut, dia }
     setRango(null)
     onSeleccionar({ rut, dia })
+    // En táctil, un toque abre el editor directo. En escritorio el clic simple
+    // solo selecciona (para editar: doble clic, Enter o teclear), lo que deja el
+    // Shift+clic libre para armar rangos.
+    if (esTactil) abrirEditor({ rut, dia }, ev.currentTarget as HTMLElement)
   }
 
   function mover(rut: string, dia: number, dRut: number, dDia: number) {

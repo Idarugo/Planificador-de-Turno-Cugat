@@ -5,7 +5,6 @@ Reemplaza el `.xlsm` mensual de planificación de turnos. Corre entero en el nav
 ## Cómo se usa
 
 ```bash
-cd app
 npm install
 npm run dev
 ```
@@ -57,7 +56,11 @@ Los días feriados se marcan con ★ en el encabezado de la grilla y en el panel
 
 ## Modo oscuro
 
-El interruptor 🌙 / ☀️ de la barra superior cambia entre tema claro y oscuro, y la preferencia se recuerda en el navegador.
+El interruptor luna / sol de la barra superior cambia entre tema claro y oscuro, y la preferencia se recuerda en el navegador.
+
+## En el teléfono
+
+La interfaz es responsive. En pantallas angostas la barra superior se vuelve de solo íconos con desplazamiento horizontal, la cabecera y el panel lateral se apilan bajo la grilla, y los modales (Panel, Catálogo, Reglas) ocupan toda la pantalla. En pantallas táctiles un **toque** sobre una celda abre directamente el buscador de turno (que aparece como hoja inferior), sin depender del doble clic ni del teclado. La grilla del mes se desplaza en horizontal manteniendo fijas las columnas de colaborador.
 
 ## Validación
 

@@ -186,6 +186,7 @@ export function ModalDashboard({ plan, coberturaPorDia, diaInicial, onCerrar }: 
                 <p className="ayuda">
                   Compara horas, domingos y el reparto mañana / tarde / noche entre colaboradores.
                 </p>
+                <div className="tabla-scroll">
                 <table className="tabla-equidad">
                   <thead>
                     <tr>
@@ -238,6 +239,7 @@ export function ModalDashboard({ plan, coberturaPorDia, diaInicial, onCerrar }: 
                     ))}
                   </tbody>
                 </table>
+                </div>
                 <div className="eq-leyenda">
                   <span>
                     <i style={{ background: 'var(--franja-manana)' }} /> Mañana
