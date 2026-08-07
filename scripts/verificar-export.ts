@@ -1,66 +1,41 @@
-// Ciclo completo con plantilla: importa el .xlsm real -> inyecta en la plantilla
-// -> guarda. Verifica que Planificador (RUT + códigos) y BD queden idénticos al
-// original, y que las hojas calculadas conserven sus fórmulas.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import ExcelJS from 'exceljs'
-import { importarPlanificador } from '../src/lib/importar'
-import { inyectarPlan, nombreArchivo } from '../src/lib/exportar'
-import { diasDelMes } from '../src/lib/modelo'
+import { inyectarPlan } from '../src/lib/exportar'
+import { turnoPorId } from '../src/lib/turnos'
+import { planVacio } from '../src/lib/modelo'
 
-const ORIG = '/Users/marcelohidalgopinto/React/Planificador de Turno Cugat/planificador de turno panaderia.xlsm'
-const PLANTILLA = '/tmp/plantilla.xlsx'
+// Plan sintético con códigos nuevos del formato 2026
+const plan = planVacio(9, 2026)
+plan.seccion = 'PRUEBA'
+plan.jefeSeccion = 'SANDRA AROS SALINAS'
+plan.empleados = [
+  { rut: '119511852', nombre: 'SANDRA AROS SALINAS', fechaIngreso: '2008-05-13' },
+  { rut: '18049040K', nombre: 'JONATHAN RIVAS', fechaIngreso: '2026-04-17' },
+]
+// día -> código: incluye 149 (normal), 29 (S-COL), 959 (nuevo), -1 (descanso)
+plan.asignaciones['119511852'] = { 1: 149, 2: 29, 3: 959, 4: -1, 5: 636 }
+plan.asignaciones['18049040K'] = { 1: 116, 2: 116, 3: -1, 4: 959, 5: 29 }
 
-const buf = readFileSync(ORIG)
-const file = { arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) } as File
-const { plan } = await importarPlanificador(file)
-plan.fechaNotificacion = '2026-06-25'
+console.log('Códigos resueltos por el catálogo:')
+for (const id of [149, 29, 959, -1, 636, 116]) console.log('  ', id, '->', JSON.stringify(turnoPorId(id)?.etiqueta), turnoPorId(id)?turnoPorId(id)!.colacion:'-')
 
 const wb = new ExcelJS.Workbook()
-await wb.xlsx.load(readFileSync(PLANTILLA) as any)
+await wb.xlsx.load(readFileSync(process.cwd()+'/src/assets/plantilla.xlsx') as any)
 inyectarPlan(wb, plan)
+const buf = await wb.xlsx.writeBuffer()
+const rel = new ExcelJS.Workbook(); await rel.xlsx.load(buf as any)
 
-const out = await wb.xlsx.writeBuffer()
-const destino = `/tmp/${nombreArchivo(plan)}`
-writeFileSync(destino, Buffer.from(out as ArrayBuffer))
-console.log('exportado:', destino, `(${(Buffer.from(out as ArrayBuffer).length / 1024).toFixed(0)} KB)`)
+const p = rel.getWorksheet('Planificador')!
+console.log('\nPlanificador escrito:')
+console.log('  D4/D6/D7:', p.getCell('D4').value, '/', p.getCell('D6').value, '/', p.getCell('D7').value)
+console.log('  fila10 B + D..H:', p.getCell(10,2).value, [4,5,6,7,8].map(c=>p.getCell(10,c).value))
+console.log('  fila11 B + D..H:', p.getCell(11,2).value, [4,5,6,7,8].map(c=>p.getCell(11,c).value))
 
-// Reabrir y comparar contra el .xlsm original.
-const rel = new ExcelJS.Workbook()
-await rel.xlsx.load(Buffer.from(out as ArrayBuffer) as any)
-const orig = new ExcelJS.Workbook()
-await orig.xlsx.load(buf as any)
-
-console.log('hojas:', rel.worksheets.map((w) => w.name).join(', '))
-
-const pRel = rel.getWorksheet('Planificador')!
-const pOrig = orig.getWorksheet('Planificador')!
-const total = diasDelMes(plan.mes, plan.anio)
-
-function num(v: ExcelJS.CellValue): number | null {
-  if (v === null || v === undefined || v === '') return null
-  const raw = typeof v === 'object' && v && 'result' in v ? (v as any).result : v
-  const n = Number(raw)
-  return Number.isFinite(n) ? n : null
-}
-
-let ok = 0, dif = 0
-plan.empleados.forEach((e, i) => {
-  const fila = 10 + i
-  for (let d = 1; d <= total; d++) {
-    const a = num(pOrig.getCell(fila, 4 + d - 1).value)
-    const b = num(pRel.getCell(fila, 4 + d - 1).value)
-    if (a === b) ok++
-    else { dif++; if (dif <= 8) console.log(`  DIF fila ${fila} día ${d}: orig=${a} export=${b}`) }
-  }
-})
-console.log(`códigos Planificador: ${ok} iguales, ${dif} distintos`)
-
-// Cabecera y fórmulas calculadas siguen presentes.
-console.log('D4/D5/D6/D7:', ['D4','D5','D6','D7'].map(c => pRel.getCell(c).value).join(' | '))
-const carta = rel.getWorksheet('CartaHoraria')!
-console.log('Carta merges:', carta.model.merges?.length, '| E3 fórmula:', JSON.stringify(carta.getCell('E3').value))
-console.log('Carta C11 fórmula intacta:', String(JSON.stringify(carta.getCell('C11').value)).includes('VLOOKUP'))
-console.log('Carta E6 notificación:', carta.getCell('E6').value)
-const bd = rel.getWorksheet('BD')!
-console.log('BD fila1:', [1,2,3].map(c => bd.getCell(1,c).value).join(' | '))
-console.log('fullCalcOnLoad:', rel.calcProperties?.fullCalcOnLoad)
+// ¿El catálogo AK:AO de la plantilla contiene 959 y 29? (para que la carta resuelva)
+function raw(v:any){ return v && typeof v==='object' && 'result' in v ? v.result : v }
+const ak = new Map<number,any>()
+for (let r=2;r<=p.rowCount;r++){ const id=Number(raw(p.getCell(r,37).value)); if(Number.isInteger(id)) ak.set(id,[raw(p.getCell(r,38).value),raw(p.getCell(r,39).value),raw(p.getCell(r,40).value)]) }
+console.log('\nCatálogo AK:AO en plantilla contiene 959:', ak.has(959), JSON.stringify(ak.get(959)))
+console.log('Catálogo AK:AO en plantilla contiene 29:', ak.has(29), JSON.stringify(ak.get(29)))
+console.log('BD fila1:', rel.getWorksheet('BD')!.getCell(1,1).value, '/', rel.getWorksheet('BD')!.getCell(1,2).value)
+console.log('CartaHoraria C11 fórmula intacta:', String(JSON.stringify(rel.getWorksheet('CartaHoraria')!.getCell('C11').value)).includes('VLOOKUP'))

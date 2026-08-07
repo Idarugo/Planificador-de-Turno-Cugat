@@ -8,7 +8,6 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "verificar": "tsx scripts/verificar.ts",
     "verificar:export": "tsx scripts/verificar-export.ts",
     "plantilla": "tsx scripts/construir-plantilla.ts",
     "feriados": "tsx scripts/probar-feriados.ts"

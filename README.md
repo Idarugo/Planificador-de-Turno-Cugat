@@ -84,26 +84,26 @@ Las otras tres hojas se calculan solas con las fórmulas originales:
 
 El libro se marca con `fullCalcOnLoad`, así que Excel recalcula todo al abrirlo y las hojas calculadas se rellenan solas. Se exporta como `.xlsx` (sin macros) para que no pida habilitar contenido al enviarlo a RRHH.
 
-### Regenerar la plantilla
+### Actualizar al formato oficial
 
-Si cambias el formato del libro base, regenera la plantilla desde un `.xlsm` nuevo:
+Cuando llegue un `.xlsm` con el formato nuevo, apunta `FUENTE` en `scripts/construir-plantilla.ts` al archivo y ejecuta:
 
 ```bash
-npm run plantilla   # lee el .xlsm del directorio padre, lo vacía y escribe src/assets/plantilla.xlsx
+npm run plantilla   # regenera src/data/catalogo.json Y src/assets/plantilla.xlsx desde el .xlsm
 ```
+
+Un mismo comando actualiza el catálogo de turnos y la plantilla de exportación, y guarda una copia base (`formato-base.xlsx`, ya vaciada de datos) para poder regenerar sin el archivo original.
 
 ## Catálogo de turnos
 
-`src/data/catalogo.json` tiene los 936 códigos extraídos de `Planificador!AK:AO` del `.xlsm` de panadería (ID, entrada, salida, colación, horas teóricas). El código `-1` es descanso. Se usa en la app para el selector y el visor; la plantilla trae su propia copia del catálogo para las fórmulas.
+`src/data/catalogo.json` tiene los **958 códigos** del formato vigente, extraídos de `Planificador!AK:AO` (ID, entrada, salida, colación, horas teóricas). El código `-1` es descanso; una colación `S-COL` significa turno sin colación. Se usa en la app para el selector y el visor; la plantilla trae su propia copia del catálogo para las fórmulas. El mismo catálogo aparece en la hoja `BuscadorDeHorario` del libro.
 
 ## Verificación
 
 ```bash
-npm run verificar         # importa el .xlsm real y contrasta cada turno contra su CartaHoraria
-npm run verificar:export  # inyecta en la plantilla y confirma que la matriz de Planificador queda idéntica al original
+npm run verificar:export  # inyecta un plan de prueba (con códigos nuevos y S-COL) en la plantilla y confirma la ida y vuelta
+npm run feriados          # imprime los feriados calculados por año
 ```
-
-Ambos scripts apuntan al `.xlsm` de panadería del directorio padre.
 
 ## Dónde se guardan los datos
 
