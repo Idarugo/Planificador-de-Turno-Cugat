@@ -4,6 +4,7 @@ import {
   diaSemanaISO,
   diasDelMes,
   planVacio,
+  realinearPorDiaSemana,
   type Empleado,
   type Plan,
   type Reglas,
@@ -19,13 +20,14 @@ import {
   guardarPlan,
   type Patron,
 } from './lib/almacenamiento'
-import { Grilla, type Celda } from './components/Grilla'
+import { Grilla, type Celda, type Vista } from './components/Grilla'
 import { PanelValidacion } from './components/PanelValidacion'
 import { PanelEquipo } from './components/PanelEquipo'
 import { PanelPatrones } from './components/PanelPatrones'
 import { ModalReglas } from './components/ModalReglas'
 import { ModalCatalogo } from './components/ModalCatalogo'
 import { ModalDashboard } from './components/ModalDashboard'
+import { ModalCartaHoraria } from './components/ModalCartaHoraria'
 import { useHistorial } from './lib/useHistorial'
 import {
   CalendarDays,
@@ -40,6 +42,9 @@ import {
   BookOpen,
   SlidersHorizontal,
   Download,
+  Clock,
+  Hash,
+  FileText,
 } from 'lucide-react'
 
 type Tab = 'validacion' | 'equipo' | 'patrones'
@@ -52,6 +57,15 @@ function planInicial(): Plan {
     return [...guardados].sort((a, b) => b.actualizado.localeCompare(a.actualizado))[0]
   }
   return planVacio(HOY.getMonth() + 1, HOY.getFullYear())
+}
+
+/** Re-alinea las asignaciones de todo el equipo al nuevo periodo por día de la semana. */
+function periodoRealineado(p: Plan, mesN: number, anioN: number): Plan['asignaciones'] {
+  const asignaciones: Plan['asignaciones'] = {}
+  for (const e of p.empleados) {
+    asignaciones[e.rut] = realinearPorDiaSemana(p.asignaciones[e.rut] ?? {}, p.mes, p.anio, mesN, anioN)
+  }
+  return asignaciones
 }
 
 export default function App() {
@@ -71,7 +85,10 @@ export default function App() {
   const [verReglas, setVerReglas] = useState(false)
   const [verCatalogo, setVerCatalogo] = useState(false)
   const [verDashboard, setVerDashboard] = useState(false)
+  const [verCarta, setVerCarta] = useState(false)
+  const [vista, setVista] = useState<Vista>('codigo')
   const [mensaje, setMensaje] = useState<string | null>(null)
+  const anioFoco = useRef<number | null>(null)
   const [tema, setTema] = useState<'claro' | 'oscuro'>(
     () => (localStorage.getItem('planificador.tema') as 'claro' | 'oscuro') || 'claro',
   )
@@ -202,29 +219,10 @@ export default function App() {
     setSeleccion(null)
   }
 
-  /** Duplica el plan actual al mes siguiente, conservando equipo y turnos por día de semana. */
+  /** Duplica el plan actual al mes siguiente, re-alineando los turnos por día de la semana. */
   function copiarAlMesSiguiente() {
     const mes = plan.mes === 12 ? 1 : plan.mes + 1
     const anio = plan.mes === 12 ? plan.anio + 1 : plan.anio
-    const totalNuevo = diasDelMes(mes, anio)
-    const asignaciones: Plan['asignaciones'] = {}
-
-    for (const e of plan.empleados) {
-      // Se toma el turno del primer día del mes actual que caiga en cada día de
-      // la semana, así la rotación se mantiene aunque cambien las fechas.
-      const porDiaSemana = new Map<number, number>()
-      for (let d = diasDelMes(plan.mes, plan.anio); d >= 1; d--) {
-        const codigo = plan.asignaciones[e.rut]?.[d]
-        if (codigo === undefined) continue
-        porDiaSemana.set(diaSemanaISO(d, plan.mes, plan.anio), codigo)
-      }
-      const nueva: Record<number, number> = {}
-      for (let d = 1; d <= totalNuevo; d++) {
-        const codigo = porDiaSemana.get(diaSemanaISO(d, mes, anio))
-        if (codigo !== undefined) nueva[d] = codigo
-      }
-      asignaciones[e.rut] = nueva
-    }
 
     reemplazarPlan({
       ...plan,
@@ -232,7 +230,7 @@ export default function App() {
       mes,
       anio,
       fechaNotificacion: '',
-      asignaciones,
+      asignaciones: periodoRealineado(plan, mes, anio),
       actualizado: new Date().toISOString(),
     })
     setSeleccion(null)
@@ -304,6 +302,23 @@ export default function App() {
           </button>
           <button
             className="btn"
+            onClick={() => setVista((v) => (v === 'codigo' ? 'horario' : 'codigo'))}
+            title={vista === 'codigo' ? 'Ver horarios en la grilla' : 'Ver códigos en la grilla'}
+          >
+            {vista === 'codigo' ? <Clock size={15} /> : <Hash size={15} />}
+            <span className="rotulo">{vista === 'codigo' ? 'Ver horarios' : 'Ver códigos'}</span>
+          </button>
+          <button
+            className="btn"
+            onClick={() => setVerCarta(true)}
+            disabled={!plan.empleados.length}
+            title="Carta Horaria (imprimir / PDF)"
+          >
+            <FileText size={15} />
+            <span className="rotulo">Carta Horaria</span>
+          </button>
+          <button
+            className="btn"
             onClick={() => setVerDashboard(true)}
             disabled={!plan.empleados.length}
             title="Panel de análisis"
@@ -356,7 +371,14 @@ export default function App() {
         </div>
         <div className="campo">
           <label>Mes</label>
-          <select value={plan.mes} onChange={(e) => setPlan({ ...plan, mes: Number(e.target.value) })}>
+          <select
+            value={plan.mes}
+            onChange={(e) => {
+              const m = Number(e.target.value)
+              setPlan((p) => ({ ...p, mes: m, asignaciones: periodoRealineado(p, m, p.anio) }))
+              setSeleccion(null)
+            }}
+          >
             {MESES.map((m, i) => (
               <option key={m} value={i + 1}>
                 {m}
@@ -370,7 +392,17 @@ export default function App() {
             type="number"
             style={{ width: 90 }}
             value={plan.anio}
-            onChange={(e) => setPlan({ ...plan, anio: Number(e.target.value) })}
+            onFocus={() => {
+              anioFoco.current = plan.anio
+            }}
+            onChange={(e) => setPlan({ ...plan, anio: Number(e.target.value) }, 'anio')}
+            onBlur={() => {
+              const viejo = anioFoco.current
+              if (viejo != null && viejo !== plan.anio && plan.anio >= 1900 && plan.anio <= 2100) {
+                // Al blur, las asignaciones siguen alineadas al año viejo; se re-alinean al nuevo.
+                setPlan((p) => ({ ...p, asignaciones: periodoRealineado({ ...p, anio: viejo }, p.mes, p.anio) }))
+              }
+            }}
           />
         </div>
         <div className="campo">
@@ -404,6 +436,7 @@ export default function App() {
             plan={plan}
             validacion={validacion}
             seleccion={seleccion}
+            vista={vista}
             onSeleccionar={setSeleccion}
             onAsignar={asignar}
             onAsignarRango={asignarRango}
@@ -454,6 +487,8 @@ export default function App() {
       )}
 
       {verCatalogo && <ModalCatalogo onCerrar={() => setVerCatalogo(false)} />}
+
+      {verCarta && <ModalCartaHoraria plan={plan} onCerrar={() => setVerCarta(false)} />}
 
       {verDashboard && (
         <ModalDashboard

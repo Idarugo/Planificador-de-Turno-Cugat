@@ -518,6 +518,40 @@ table.grilla tbody tr {
   font-weight: 400;
 }
 
+/* Vista de horarios: entrada arriba, salida abajo */
+table.grilla.vista-horario .celda,
+table.grilla.vista-horario th:not(.col-fija) {
+  min-width: 48px;
+  width: 48px;
+}
+
+.cel-hor {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  font-size: 9.5px;
+}
+
+.cel-hor b {
+  font-weight: 700;
+}
+
+.cel-hor i {
+  font-style: normal;
+  color: var(--tinta-2);
+}
+
+.cel-desc {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.cel-vacia {
+  color: var(--tinta-3);
+  font-weight: 400;
+}
+
 .celda.con-error {
   box-shadow: inset 0 0 0 2px var(--error);
 }
@@ -1363,6 +1397,174 @@ table.tabla-catalogo td.cod {
   border-radius: 2px;
 }
 
+/* ---------- Carta Horaria (masiva, tal cual el Excel) ---------- */
+
+.carta-barra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.carta-barra .ayuda {
+  flex: 1;
+}
+
+.masiva {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.masiva-bloque {
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: var(--superficie);
+}
+
+.masiva-titulo {
+  background: var(--azul);
+  color: #fff;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  padding: 7px;
+  border: 1px solid var(--azul);
+}
+
+.masiva-cab {
+  display: flex;
+  gap: 16px;
+  margin: 10px 0;
+  align-items: stretch;
+}
+
+.masiva-info {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 4px 18px;
+  align-content: start;
+}
+
+.masiva-info > div {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--linea);
+  padding-bottom: 2px;
+}
+
+.masiva-info > div.ancho {
+  grid-column: 1 / -1;
+}
+
+.masiva-info span {
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  color: var(--tinta-3);
+}
+
+.masiva-info b {
+  font-size: 12px;
+}
+
+.masiva-roles {
+  display: grid;
+  grid-template-columns: repeat(3, 90px);
+  gap: 8px;
+}
+
+.masiva-roles > div {
+  border: 1px solid var(--linea-2);
+  border-radius: 4px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--tinta-2);
+  padding: 4px 2px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 46px;
+}
+
+.masiva-legal {
+  font-size: 9px;
+  line-height: 1.45;
+  color: var(--tinta-2);
+  margin: 8px 0;
+}
+
+.masiva-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.masiva-tabla {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 9px;
+}
+
+.masiva-tabla th,
+.masiva-tabla td {
+  border: 1px solid var(--linea-2);
+  padding: 2px 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.masiva-tabla tbody td:not(.c-rut):not(.c-nom):not(.c-firma) {
+  min-width: 52px;
+}
+
+.masiva-tabla thead th {
+  background: var(--superficie-2);
+  font-weight: 700;
+  color: var(--tinta-2);
+}
+
+.masiva-tabla th.dom,
+.masiva-tabla td.dom {
+  background: var(--domingo-bg);
+}
+
+.masiva-tabla .c-rut {
+  width: 78px;
+  font-family: var(--mono);
+  text-align: left;
+}
+
+.masiva-tabla .c-nom {
+  width: 150px;
+  text-align: left;
+  white-space: normal;
+  font-weight: 500;
+}
+
+.masiva-tabla .c-firma {
+  width: 70px;
+}
+
+.masiva-tabla tbody td {
+  font-family: var(--mono);
+  font-size: 8.5px;
+}
+
+.masiva-tabla td.desc {
+  background: var(--descanso-bg);
+  color: var(--descanso-txt);
+  font-weight: 700;
+}
+
+.masiva-fer {
+  color: var(--franja-noche);
+  font-size: 7px;
+  margin-left: 1px;
+  vertical-align: top;
+}
+
 .cob-dia.fer {
   color: var(--franja-noche);
   font-weight: 700;
@@ -1419,6 +1621,58 @@ table.tabla-catalogo td.cod {
   .tl-fila,
   tr {
     break-inside: avoid;
+  }
+
+  /* Carta Horaria masiva: una quincena por página, sin los controles de pantalla */
+  .no-imprimir {
+    display: none !important;
+  }
+
+  .masiva {
+    gap: 0;
+  }
+
+  .masiva-bloque {
+    border: none;
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .masiva-bloque + .masiva-bloque {
+    break-before: page;
+  }
+
+  .masiva-scroll {
+    overflow: visible;
+  }
+
+  .masiva-tabla {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 7.5px;
+  }
+
+  .masiva-tabla tbody td {
+    font-size: 7px;
+  }
+
+  .masiva-tabla th,
+  .masiva-tabla td {
+    overflow: hidden;
+  }
+
+  .masiva-tabla tbody td:not(.c-rut):not(.c-nom):not(.c-firma) {
+    min-width: 0;
+  }
+
+  .masiva-tabla th,
+  .masiva-tabla td,
+  .masiva-tabla th.dom,
+  .masiva-tabla td.dom,
+  .masiva-tabla td.desc {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
 

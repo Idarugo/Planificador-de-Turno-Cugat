@@ -7,13 +7,14 @@ import {
   formatearRut,
   type Plan,
 } from '../lib/modelo'
-import { DESCANSO, minutosAHHMM, type Turno } from '../lib/turnos'
+import { DESCANSO, minutosAHHMM, turnoPorId, type Turno } from '../lib/turnos'
 import type { Validacion } from '../lib/reglas'
 import { feriadosDelMes } from '../lib/feriados'
 import { Star, X } from 'lucide-react'
 import { SelectorTurno } from './SelectorTurno'
 
 export type Celda = { rut: string; dia: number }
+export type Vista = 'codigo' | 'horario'
 
 type Rango = { r0: number; r1: number; d0: number; d1: number }
 
@@ -21,13 +22,38 @@ type Props = {
   plan: Plan
   validacion: Validacion
   seleccion: Celda | null
+  /** Qué mostrar en cada celda: el código o el horario (entrada/salida). */
+  vista: Vista
   onSeleccionar: (c: Celda | null) => void
   onAsignar: (rut: string, dia: number, codigo: number | null) => void
   /** Aplica un código (o lo borra con null) a varias celdas en un solo paso. */
   onAsignarRango: (celdas: Celda[], codigo: number | null) => void
 }
 
-export function Grilla({ plan, validacion, seleccion, onSeleccionar, onAsignar, onAsignarRango }: Props) {
+/** Contenido de una celda según la vista elegida. */
+function contenidoCelda(codigo: number | undefined, vista: Vista) {
+  if (codigo === undefined) return <span className="cel-vacia">·</span>
+  if (codigo === DESCANSO) return vista === 'horario' ? <span className="cel-desc">DESC</span> : 'D'
+  if (vista === 'codigo') return codigo
+  const t = turnoPorId(codigo)
+  if (!t || !t.entrada || !t.salida) return codigo
+  return (
+    <span className="cel-hor">
+      <b>{t.entrada}</b>
+      <i>{t.salida}</i>
+    </span>
+  )
+}
+
+export function Grilla({
+  plan,
+  validacion,
+  seleccion,
+  vista,
+  onSeleccionar,
+  onAsignar,
+  onAsignarRango,
+}: Props) {
   const [editando, setEditando] = useState<
     { celda: Celda; ancla: { x: number; y: number }; inicial: string; rango?: Celda[] } | null
   >(null)
@@ -202,7 +228,7 @@ export function Grilla({ plan, validacion, seleccion, onSeleccionar, onAsignar, 
 
   return (
     <div className="grilla-scroll" ref={scrollRef}>
-      <table className="grilla">
+      <table className={`grilla ${vista === 'horario' ? 'vista-horario' : ''}`}>
         <thead>
           <tr>
             <th className="col-fija c-num" />
@@ -304,7 +330,7 @@ export function Grilla({ plan, validacion, seleccion, onSeleccionar, onAsignar, 
                         onKeyDown={(ev) => alTeclearCelda(ev, e.rut, d)}
                         tabIndex={sel || (!seleccion && i === 0 && d === 1) ? 0 : -1}
                       >
-                        {codigo === undefined ? '·' : codigo === DESCANSO ? 'D' : codigo}
+                        {contenidoCelda(codigo, vista)}
                       </button>
                     </td>
                   )

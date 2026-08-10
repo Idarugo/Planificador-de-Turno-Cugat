@@ -87,6 +87,39 @@ export function esDomingo(dia: number, mes: number, anio: number): boolean {
 }
 
 /**
+ * Re-alinea las asignaciones de un colaborador de un periodo a otro por día de
+ * la semana: el 1er lunes del mes viejo pasa al 1er lunes del nuevo, el 2° al 2°,
+ * etc. Preserva la rotación semana a semana. Los días que no tienen equivalente
+ * en el nuevo mes (p. ej. un 5° lunes que ya no existe) se descartan.
+ */
+export function realinearPorDiaSemana(
+  asignaciones: AsignacionMes,
+  mesV: number,
+  anioV: number,
+  mesN: number,
+  anioN: number,
+): AsignacionMes {
+  const totalV = diasDelMes(mesV, anioV)
+  const totalN = diasDelMes(mesN, anioN)
+  // Días del nuevo mes agrupados por día de la semana, en orden.
+  const porDow: Record<number, number[]> = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] }
+  for (let d = 1; d <= totalN; d++) porDow[diaSemanaISO(d, mesN, anioN)].push(d)
+
+  const usados: Record<number, number> = {}
+  const nuevas: AsignacionMes = {}
+  for (let d = 1; d <= totalV; d++) {
+    const codigo = asignaciones[d]
+    if (codigo === undefined) continue
+    const w = diaSemanaISO(d, mesV, anioV)
+    const ocurrencia = usados[w] ?? 0
+    usados[w] = ocurrencia + 1
+    const destino = porDow[w][ocurrencia]
+    if (destino !== undefined) nuevas[destino] = codigo
+  }
+  return nuevas
+}
+
+/**
  * Personal antiguo es quien ingresó antes de la fecha de corte. La distinción
  * viene del planificador original, que la usaba para el trato de los domingos.
  */
